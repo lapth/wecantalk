@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -39,3 +40,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# built by scripts/build-tinyasr.sh
+/modules/speech-translator/android/src/main/cpp/tinyasr
+/modules/speech-translator/android/src/main/assets/tinyasr
+
+# native build output of local modules
+/modules/*/android/build
+/modules/*/android/.cxx
