@@ -35,16 +35,18 @@ It is signed with the debug key: fine for your own phone, not for Google Play. O
 | `src/sky.ts` | the colours for each time of day |
 | `src/useTranslator.ts` | recording and translation state |
 | `src/translate.ts` | Claude, with ML Kit as fallback |
+| `src/speech.ts`, `src/useSpeaker.ts` | reading aloud: ElevenLabs, with the phone's own voice as fallback |
 | `src/languages.ts` | the languages it hears and translates to |
 | `src/strings.ts` | the app's own text, in Vietnamese and English |
 | `modules/speech-translator/` | native module: microphone, TinyASR, ML Kit |
 
 **Default languages:** `DEFAULT_SOURCES` and `DEFAULT_TARGETS` in `src/languages.ts`. To ship another speech model inside the app, add it to `PACKS` in `scripts/build-tinyasr.sh` and run the script.
 
+**Reading aloud:** without a key, the phone's own text-to-speech reads the translation. With an ElevenLabs key (entered in the app), ElevenLabs does. Voices and models are suggested in `src/settings.ts`: use Infinity voices there, because ElevenLabs' older default voices end on 2026-12-31. Library voices need a paid ElevenLabs plan. A key only needs the Text to Speech permission.
+
 ## Later
 
 - iOS: a Swift version of the native module (needs Xcode) and TinyASR built for iOS. The screen and logic are shared.
-- Translate automatically after a 3 s pause.
 
 ## License note
 

@@ -3,11 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { language, type LanguageCode } from './languages';
 import { loadUiLanguage, saveUiLanguage } from './settings';
-import { STRINGS, type Strings, type UiLanguage } from './strings';
+import { STRINGS, type Message, type Strings, type UiLanguage } from './strings';
 
 type I18n = {
   s: Strings;
   languageName: (code: LanguageCode) => string;
+  say: (message: Message) => string;
   uiLanguage: UiLanguage;
   setUiLanguage: (language: UiLanguage) => void;
 };
@@ -30,7 +31,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     saveUiLanguage(next).catch(() => {});
   };
   const languageName = (code: LanguageCode) => language(code)[uiLanguage];
-  return <Context value={{ s: STRINGS[uiLanguage], languageName, uiLanguage, setUiLanguage }}>{children}</Context>;
+  const s = STRINGS[uiLanguage];
+  const say = ({ code, detail }: Message) => s.messages[code] + (detail ? ` (${detail})` : '');
+  return <Context value={{ s, say, languageName, uiLanguage, setUiLanguage }}>{children}</Context>;
 }
 
 export function useI18n(): I18n {

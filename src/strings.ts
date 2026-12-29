@@ -13,6 +13,7 @@ export type Strings = {
   ready: string;
   readyHint: string;
   listening: string;
+  listeningUntilPause: string;
   translating: string;
   notHeard: string;
   notRecorded: string;
@@ -29,6 +30,13 @@ export type Strings = {
     claudeStatus: string;
     claudeRefused: string;
     claudeUnreachable: string;
+    noVoice: string;
+    badVoiceKey: string;
+    voicePlan: string;
+    voiceQuota: string;
+    badVoice: string;
+    voiceStatus: string;
+    voiceUnreachable: string;
   };
 
   start: string;
@@ -39,6 +47,8 @@ export type Strings = {
   sourceText: string;
   edit: string;
   finishEditing: string;
+  speak: string;
+  stopSpeaking: string;
   close: string;
   done: string;
 
@@ -57,7 +67,13 @@ export type Strings = {
 
   settingsTitle: string;
   uiLanguage: string;
+  autoTranslate: string;
+  autoTranslateNote: string;
+  autoRead: string;
+  autoReadNote: string;
   engine: string;
+  usingOffline: string;
+  usingPhoneVoice: string;
   engineOffline: string;
   engineClaude: string;
   models: { haiku: string; sonnet: string; opus: string };
@@ -68,6 +84,27 @@ export type Strings = {
   saveKey: string;
   removeKey: string;
   notSaved: string;
+
+  voiceTitle: string;
+  voicePhone: string;
+  voiceOnline: string;
+  voiceKeyLabel: string;
+  voiceKeyPrivacy: string;
+  voiceLabel: string;
+  voices: { talia: string; maisie: string; alicia: string; florence: string };
+  otherVoice: string;
+  voiceModelLabel: string;
+  voiceModels: { turbo: string; best: string; flash: string };
+  stability: string;
+  stabilityNote: string;
+  similarity: string;
+  similarityNote: string;
+  speed: string;
+  less: (name: string) => string;
+  more: (name: string) => string;
+  tryVoice: string;
+  voiceSample: string;
+
   about: string;
   googleNote: string;
   googleLegal: string;
@@ -77,6 +114,7 @@ const vi: Strings = {
   ready: 'Chạm để nói',
   readyHint: 'Nói càng to, sóng càng cao',
   listening: 'Đang nghe',
+  listeningUntilPause: 'Đang nghe, ngừng 3 giây để dịch',
   translating: 'Đang dịch…',
   notHeard: 'Tôi chưa nghe rõ',
   notRecorded: 'Chưa ghi âm được',
@@ -93,6 +131,13 @@ const vi: Strings = {
     claudeStatus: 'Claude báo lỗi, đã dịch offline',
     claudeRefused: 'Claude không dịch được câu này, đã dịch offline',
     claudeUnreachable: 'Không kết nối được Claude, đã dịch offline',
+    noVoice: 'Máy chưa có giọng đọc cho ngôn ngữ này. Hãy cài thêm trong phần Chuyển văn bản thành giọng nói của máy.',
+    badVoiceKey: 'API key ElevenLabs không đúng hoặc thiếu quyền, đang dùng giọng của máy',
+    voicePlan: 'Giọng này cần gói ElevenLabs trả phí, đang dùng giọng của máy',
+    voiceQuota: 'Đã hết lượt đọc ElevenLabs, đang dùng giọng của máy',
+    badVoice: 'Không có giọng ElevenLabs này, đang dùng giọng của máy',
+    voiceStatus: 'ElevenLabs báo lỗi, đang dùng giọng của máy',
+    voiceUnreachable: 'Không kết nối được ElevenLabs, đang dùng giọng của máy',
   },
 
   start: 'Bắt đầu nói',
@@ -103,6 +148,8 @@ const vi: Strings = {
   sourceText: 'Văn bản gốc',
   edit: 'Sửa văn bản gốc',
   finishEditing: 'Xong, dịch lại',
+  speak: 'Đọc bản dịch',
+  stopSpeaking: 'Dừng đọc',
   close: 'Đóng',
   done: 'Xong',
 
@@ -121,7 +168,13 @@ const vi: Strings = {
 
   settingsTitle: 'Cài đặt',
   uiLanguage: 'Ngôn ngữ giao diện',
-  engine: 'Bộ dịch',
+  autoTranslate: 'Tự động dịch',
+  autoTranslateNote: 'Dịch khi bạn ngừng nói 3 giây',
+  autoRead: 'Tự động đọc',
+  autoReadNote: 'Đọc bản dịch thành tiếng ngay khi dịch xong',
+  engine: 'Dịch',
+  usingOffline: 'Offline trên máy',
+  usingPhoneVoice: 'Giọng của máy',
   engineOffline:
     'Đang dịch offline, không cần mạng. Thêm API key của Claude (từ platform.claude.com) để bản dịch tự nhiên hơn khi có mạng.',
   engineClaude: 'Dùng Claude khi có mạng, tự chuyển sang offline khi mất mạng.',
@@ -137,6 +190,38 @@ const vi: Strings = {
   saveKey: 'Lưu',
   removeKey: 'Xóa key',
   notSaved: 'Không lưu được cài đặt trên máy này.',
+
+  voiceTitle: 'Giọng đọc',
+  voicePhone:
+    'Đang dùng giọng có sẵn của máy, không cần mạng. Thêm API key của ElevenLabs (từ elevenlabs.io) để có giọng tự nhiên hơn khi có mạng.',
+  voiceOnline: 'Dùng ElevenLabs khi có mạng, tự chuyển sang giọng của máy khi mất mạng.',
+  voiceKeyLabel: 'API key ElevenLabs',
+  voiceKeyPrivacy:
+    'Key được lưu mã hóa trên máy. Bản dịch được gửi tới ElevenLabs khi bạn bấm đọc. Các giọng gợi ý cần gói trả phí.',
+  voiceLabel: 'Giọng ElevenLabs',
+  voices: {
+    talia: 'Nữ, ấm và nhẹ nhàng, dùng mặc định',
+    maisie: 'Nữ, thân thiện, gần gũi',
+    alicia: 'Nữ, chỉn chu như phát thanh viên',
+    florence: 'Nữ, giọng kể chuyện',
+  },
+  otherVoice: 'Nhập ID giọng khác',
+  voiceModelLabel: 'Model ElevenLabs',
+  voiceModels: {
+    turbo: 'Tự nhiên và nhanh, dùng mặc định',
+    best: 'Hay nhất, chậm hơn',
+    flash: 'Rẻ nhất',
+  },
+  stability: 'Độ ổn định',
+  stabilityNote: 'Thấp thì biểu cảm, cao thì đều giọng',
+  similarity: 'Độ giống giọng gốc',
+  similarityNote: 'Cao thì sát giọng gốc hơn',
+  speed: 'Tốc độ đọc',
+  less: (name) => `Giảm ${name.toLowerCase()}`,
+  more: (name) => `Tăng ${name.toLowerCase()}`,
+  tryVoice: 'Nghe thử',
+  voiceSample: 'Xin chào, rất vui được trò chuyện cùng bạn hôm nay.',
+
   about: 'Về bản dịch offline',
   googleNote: 'Bản dịch offline do Google Translate thực hiện ngay trên máy. Google nhận số liệu về hiệu năng và mức sử dụng.',
   googleLegal: 'Thông báo pháp lý của Google (tiếng Anh)',
@@ -146,6 +231,7 @@ const en: Strings = {
   ready: 'Tap to speak',
   readyHint: 'The louder you speak, the higher the waves',
   listening: 'Listening',
+  listeningUntilPause: 'Listening, pause for 3 seconds to translate',
   translating: 'Translating…',
   notHeard: "I didn't catch that",
   notRecorded: "Couldn't record",
@@ -162,6 +248,13 @@ const en: Strings = {
     claudeStatus: 'Claude returned an error. Translated offline',
     claudeRefused: "Claude couldn't translate this. Translated offline",
     claudeUnreachable: "Couldn't reach Claude. Translated offline",
+    noVoice: "This phone has no voice for this language. Add one in the phone's text-to-speech settings.",
+    badVoiceKey: "ElevenLabs API key is not valid or lacks permission. Using the phone's voice",
+    voicePlan: "This voice needs a paid ElevenLabs plan. Using the phone's voice",
+    voiceQuota: "Your ElevenLabs credits are used up. Using the phone's voice",
+    badVoice: "ElevenLabs has no such voice. Using the phone's voice",
+    voiceStatus: "ElevenLabs returned an error. Using the phone's voice",
+    voiceUnreachable: "Couldn't reach ElevenLabs. Using the phone's voice",
   },
 
   start: 'Start speaking',
@@ -172,6 +265,8 @@ const en: Strings = {
   sourceText: 'Original text',
   edit: 'Edit the original text',
   finishEditing: 'Done, translate again',
+  speak: 'Read the translation aloud',
+  stopSpeaking: 'Stop speaking',
   close: 'Close',
   done: 'Done',
 
@@ -190,7 +285,13 @@ const en: Strings = {
 
   settingsTitle: 'Settings',
   uiLanguage: 'App language',
+  autoTranslate: 'Translate automatically',
+  autoTranslateNote: 'When you pause for 3 seconds',
+  autoRead: 'Read aloud automatically',
+  autoReadNote: 'As soon as a translation is ready',
   engine: 'Translation',
+  usingOffline: 'Offline on this phone',
+  usingPhoneVoice: "The phone's voice",
   engineOffline:
     'Translating offline, no internet needed. Add a Claude API key (from platform.claude.com) for more natural translations when online.',
   engineClaude: 'Uses Claude when online and switches to offline translation without internet.',
@@ -206,6 +307,38 @@ const en: Strings = {
   saveKey: 'Save',
   removeKey: 'Remove key',
   notSaved: "Couldn't save the settings on this phone.",
+
+  voiceTitle: 'Read aloud',
+  voicePhone:
+    "Using the phone's own voice, no internet needed. Add an ElevenLabs API key (from elevenlabs.io) for a more natural voice when online.",
+  voiceOnline: "Uses ElevenLabs when online and switches to the phone's voice without internet.",
+  voiceKeyLabel: 'ElevenLabs API key',
+  voiceKeyPrivacy:
+    'The key is stored encrypted on this phone. The translation is sent to ElevenLabs to be read aloud. The suggested voices need a paid plan.',
+  voiceLabel: 'ElevenLabs voice',
+  voices: {
+    talia: 'Female, warm and soft, the default',
+    maisie: 'Female, friendly and casual',
+    alicia: 'Female, polished like a news anchor',
+    florence: 'Female, a storyteller',
+  },
+  otherVoice: 'Another voice ID',
+  voiceModelLabel: 'ElevenLabs model',
+  voiceModels: {
+    turbo: 'Natural and fast, the default',
+    best: 'Best quality, slower',
+    flash: 'Lowest cost',
+  },
+  stability: 'Stability',
+  stabilityNote: 'Low is expressive, high is even',
+  similarity: 'Similarity',
+  similarityNote: 'High is closer to the original voice',
+  speed: 'Speaking speed',
+  less: (name) => `Decrease ${name.toLowerCase()}`,
+  more: (name) => `Increase ${name.toLowerCase()}`,
+  tryVoice: 'Try the voice',
+  voiceSample: "Hello, it's lovely to talk with you today.",
+
   about: 'About offline translation',
   googleNote: 'Offline translation is done on this device by Google Translate. Google receives performance and usage data.',
   googleLegal: "Google's legal notice",

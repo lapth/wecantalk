@@ -5,16 +5,20 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import SpeechTranslator from '../modules/speech-translator';
 import { language } from './languages';
 import {
+  DEFAULT_AUTOMATIC,
   DEFAULT_PAIR,
   DEFAULT_CLAUDE,
   DEFAULT_LISTS,
   fitPair,
+  loadAutomatic,
   loadClaude,
   loadLists,
   loadPair,
+  saveAutomatic,
   saveClaude,
   saveLists,
   savePair,
+  type Automatic,
   type ClaudeConfig,
   type LanguageLists,
   type LanguagePair,
@@ -24,12 +28,16 @@ import { translate, type Translation } from './translate';
 
 export type Phase = 'idle' | 'starting' | 'recording' | 'finishing';
 
+/** A pause this long ends what the user says, if they want that. */
+const PAUSE_MS = 3000;
+
 const EMPTY = { committed: '', partial: '' };
 
 export function useTranslator() {
   const [pair, setPairState] = useState<LanguagePair>(DEFAULT_PAIR);
   const [lists, setListsState] = useState<LanguageLists>(DEFAULT_LISTS);
   const [claude, setClaudeState] = useState<ClaudeConfig>(DEFAULT_CLAUDE);
+  const [automatic, setAutomaticState] = useState<Automatic>(DEFAULT_AUTOMATIC);
   const [ready, setReady] = useState(false);
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [transcript, setTranscript] = useState(EMPTY);
@@ -54,6 +62,7 @@ export function useTranslator() {
       setListsState(savedLists);
       setPairState(await loadPair(savedLists));
       setClaudeState(await loadClaude());
+      setAutomaticState(await loadAutomatic());
       setReady(true);
     })();
     const subscription = SpeechTranslator.addListener('onTranscript', (event) => {
@@ -144,6 +153,14 @@ export function useTranslator() {
     }
   }, [pair, claude, runTranslation, setPhase]);
 
+  // New words show that the user still speaks. Loudness would not do: there may be noise around.
+  const heard = `${transcript.committed} ${transcript.partial}`.trim();
+  useEffect(() => {
+    if (!automatic.translate || phase !== 'recording' || !heard) return;
+    const timer = setTimeout(stop, PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [automatic.translate, phase, heard, stop]);
+
   /** The user's correction of what was heard. */
   const editTranscript = useCallback(
     (text: string) => {
@@ -202,7 +219,13 @@ export function useTranslator() {
     setClaudeState(next);
   }, []);
 
+  const setAutomatic = useCallback((next: Automatic) => {
+    setAutomaticState(next);
+    return saveAutomatic(next);
+  }, []);
+
   return {
+    automatic, setAutomatic,
     pair, setPair, lists, setLists, claude, setClaude, ready, phase, start, stop,
     transcript, editTranscript, translation, translating, downloading, error, canRetry, retry,
   };

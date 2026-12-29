@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,8 +13,8 @@ import { RecordButton } from './src/scene/RecordButton';
 import { Scene } from './src/scene/Scene';
 import { SCENE_WIDTH, useTide } from './src/scene/useTide';
 import { CLAUDE_MODELS } from './src/settings';
-import { useSky } from './src/sky';
-import type { Message } from './src/strings';
+import { useSky, type Sky } from './src/sky';
+import { useSpeaker, type Speaker } from './src/useSpeaker';
 import { useTranslator } from './src/useTranslator';
 
 export default function App() {
@@ -32,9 +32,23 @@ function TranslatorScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [sheet, setSheet] = useState<'language' | 'settings' | null>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
   const sky = useSky();
-  const { s, languageName } = useI18n();
+  const { s, say, languageName } = useI18n();
   const t = useTranslator();
+  const speaker = useSpeaker();
+  const { translation } = t;
+  const latest = useRef({ speaker, automatic: t.automatic, to: t.pair.to });
+  useEffect(() => {
+    latest.current = { speaker, automatic: t.automatic, to: t.pair.to };
+  });
+  useEffect(() => {
+    if (!translation) return;
+    const { automatic, to } = latest.current;
+    if (automatic.read) latest.current.speaker.speak(translation.text, to);
+    // Another text, or none because the user speaks again.
+    return () => latest.current.speaker.stop();
+  }, [translation]);
   const { committed, partial } = t.transcript;
   const original = [committed, partial].filter(Boolean).join(' ');
   const recording = t.phase === 'recording';
@@ -51,8 +65,6 @@ function TranslatorScreen() {
   const seaTop = surface + 108 * scale;
   const soft = { color: sky.soft };
 
-  const say = ({ code, detail }: Message) => s.messages[code] + (detail ? ` (${detail})` : '');
-
   let status = '';
   if (t.translation?.notice) status = say(t.translation.notice);
   else if (t.translation?.engine === 'claude') {
@@ -60,6 +72,8 @@ function TranslatorScreen() {
   } else if (!t.translation && t.downloading && idle) status = s.downloading;
 
   const byGoogle = t.translation?.engine === 'offline';
+  const voiceNotice = t.translation && speaker.notice ? say(speaker.notice) : '';
+  const footer = insets.bottom + Math.max(footerHeight, 20);
 
   let title = s.ready;
   if (t.error) title = t.error.code === 'notHeard' ? s.notHeard : s.notRecorded;
@@ -67,7 +81,7 @@ function TranslatorScreen() {
 
   let hint = s.readyHint;
   if (t.error) hint = say(t.error);
-  else if (recording) hint = s.listening;
+  else if (recording) hint = t.automatic.translate ? s.listeningUntilPause : s.listening;
   else if (t.translating) hint = s.translating;
   else if (!idle) hint = '';
 
@@ -114,11 +128,20 @@ function TranslatorScreen() {
         onPress={recording ? t.stop : t.start}
       />
 
-      <View style={[styles.region, { top: seaTop, bottom: insets.bottom + (byGoogle && status ? 78 : 52) }]}>
+      <View style={[styles.region, { top: seaTop, bottom: footer + 32 }]}>
         {t.translation ? (
-          <Reading key={t.translation.text} length={t.translation.text.length} strong>
-            {t.translation.text}
-          </Reading>
+          <View style={styles.translation}>
+            <Reading key={t.translation.text} length={t.translation.text.length} strong>
+              {t.translation.text}
+            </Reading>
+            <SpeakButton
+              state={speaker.state}
+              sky={sky}
+              onPress={() =>
+                speaker.state === 'idle' ? speaker.speak(t.translation!.text, t.pair.to) : speaker.stop()
+              }
+            />
+          </View>
         ) : (
           <>
             <Text accessibilityLiveRegion="polite" style={[styles.hint, soft]}>
@@ -136,7 +159,9 @@ function TranslatorScreen() {
           </>
         )}
       </View>
-      <View style={[styles.status, { bottom: insets.bottom + 20 }]}>
+      <View
+        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+        style={[styles.status, { bottom: insets.bottom + 20 }]}>
         {byGoogle && (
           // Google's terms for ML Kit: their own image, unaltered, with every translation.
           <Image source={require('./assets/google-translate.png')} accessibilityLabel="Powered by Google Translate" />
@@ -144,6 +169,11 @@ function TranslatorScreen() {
         {status ? (
           <Text accessibilityLiveRegion="polite" style={[styles.statusText, soft]}>
             {status}
+          </Text>
+        ) : null}
+        {voiceNotice ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.statusText, soft]}>
+            {voiceNotice}
           </Text>
         ) : null}
       </View>
@@ -197,10 +227,16 @@ function TranslatorScreen() {
       />
       <SettingsSheet
         visible={sheet === 'settings'}
-        onClose={() => setSheet(null)}
+        onClose={() => {
+          speaker.stop();
+          setSheet(null);
+        }}
         sky={sky}
+        automatic={t.automatic}
+        onAutomaticChange={t.setAutomatic}
         claude={t.claude}
         onClaudeChange={t.setClaude}
+        speaker={speaker}
       />
     </View>
   );
@@ -229,6 +265,30 @@ function Reading({ length, strong, follow, children }: ReadingProps) {
   );
 }
 
+type SpeakButtonProps = { state: Speaker['state']; sky: Sky; onPress: () => void };
+
+function SpeakButton({ state, sky, onPress }: SpeakButtonProps) {
+  const { s } = useI18n();
+  const active = state !== 'idle';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={active ? s.stopSpeaking : s.speak}
+      accessibilityState={{ busy: state === 'loading' }}
+      hitSlop={4}
+      onPress={onPress}
+      style={[styles.speak, active && { backgroundColor: sky.orb[1], borderColor: sky.orb[1] }]}>
+      {state === 'loading' ? (
+        <ActivityIndicator size="small" color={sky.ink} />
+      ) : active ? (
+        <Icon path="M7 7H17V17H7Z" color={sky.ink} />
+      ) : (
+        <Icon path="M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5H4M15.5 9C17.2 10.7 17.2 13.3 15.5 15M18 6.5C21 9.5 21 14.5 18 17.5" />
+      )}
+    </Pressable>
+  );
+}
+
 /** How long the recording is, from when this appears. */
 function Timer() {
   const [seconds, setSeconds] = useState(0);
@@ -248,6 +308,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   region: { position: 'absolute', left: 24, right: 24 },
   title: { fontSize: 36, lineHeight: 44, fontWeight: '600', letterSpacing: -0.7 },
+  translation: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  speak: { ...glass, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   strong: { fontWeight: '600' },
   partial: { color: 'rgba(255,255,255,0.72)' },
   hint: { fontSize: 21, lineHeight: 29, fontWeight: '500' },

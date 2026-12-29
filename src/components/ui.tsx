@@ -1,5 +1,5 @@
 import { Canvas, Fill, LinearGradient, Path, vec } from '@shopify/react-native-skia';
-import { useState, type ReactNode, type Ref } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Text as NativeText,
   View,
-  type ScrollViewInstance,
   type TextProps,
   type TextStyle,
 } from 'react-native';
@@ -36,9 +35,9 @@ export function GlassButton({ label, onPress, small }: ButtonProps) {
   );
 }
 
-type SheetProps = { title: string; visible: boolean; onClose: () => void; full?: boolean; scroll?: Ref<ScrollViewInstance>; sky: Sky; children: ReactNode };
+type SheetProps = { title: string; visible: boolean; onClose: () => void; full?: boolean; sky: Sky; children: ReactNode };
 
-export function Sheet({ title, visible, onClose, full, scroll, sky, children }: SheetProps) {
+export function Sheet({ title, visible, onClose, full, sky, children }: SheetProps) {
   const { s } = useI18n();
   const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
@@ -58,13 +57,40 @@ export function Sheet({ title, visible, onClose, full, scroll, sky, children }: 
             <Text style={styles.title}>{title}</Text>
             <GlassButton label={s.done} onPress={onClose} />
           </View>
-          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
+}
+
+type SectionProps = { title: string; /** What is in use now. */ summary: string; sky: Sky; children: ReactNode };
+
+/** Settings that stay out of the way until they are needed. */
+export function Section({ title, summary, sky, children }: SectionProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.section}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.sectionHeader, pressed && styles.pressed]}>
+        <View style={styles.sectionText}>
+          <Text style={styles.sectionTitle}>{title}</Text>
+          <Text style={{ fontSize: 14, color: sky.soft }}>{summary}</Text>
+        </View>
+        <Chevron open={open} />
+      </Pressable>
+      {open && <View style={styles.sectionBody}>{children}</View>}
+    </View>
+  );
+}
+
+export function Chevron({ open }: { open: boolean }) {
+  return <Icon path={open ? 'M6 15L12 9L18 15' : 'M6 9L12 15L18 9'} />;
 }
 
 type ChoicesProps<T extends string> = {
@@ -156,6 +182,11 @@ const styles = StyleSheet.create({
   full: { height: '86%' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   title: { flexShrink: 1, fontSize: 26, fontWeight: '600', letterSpacing: -0.5 },
+  section: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.22)' },
+  sectionHeader: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sectionText: { flex: 1, gap: 2 },
+  sectionTitle: { fontSize: 17, fontWeight: '600' },
+  sectionBody: { paddingTop: 4, paddingBottom: 24 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: {
     minHeight: 44,
