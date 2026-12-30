@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Voice Translator",
-    "slug": "voice-translator-mobile",
+    "name": "WeCanTalk",
+    "slug": "wecantalk",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.voicetranslator.mobile"
+      "bundleIdentifier": "com.wecantalk.app"
     },
     "android": {
-      "package": "com.voicetranslator.mobile",
+      "package": "com.wecantalk.app",
       "adaptiveIcon": {
         "backgroundColor": "#1D3FD8",
         "foregroundImage": "./assets/android-icon-foreground.png"

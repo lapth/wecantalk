@@ -1,7 +1,9 @@
-# Voice Translator (mobile)
+# WeCanTalk
 
-One screen: tap the button, speak, tap again. The app shows what you said and its translation.
+A voice translator for travellers and language learners. Tap the button, speak, tap again: the app shows what you said and its translation, and can read it aloud. It works offline.
 Android works; iOS is next (see below).
+
+How to use it and set up the keys: [English](docs/guide.md), [Tiếng Việt](docs/huong-dan.md).
 
 - **Speech recognition:** [TinyASR](https://github.com/dkaraush/tinyasr), on the phone. Audio never leaves it. The models for Vietnamese and English come with the app (Spanish, Italian and Portuguese share the English one); the user can add 45 more languages, whose models (about 35 MB each) are downloaded once from TinyASR's repository and deleted when the language is removed.
 - **Translation:** Google ML Kit on the device. It downloads each language once (about 30 MB) the first time it's needed. With a Claude API key (entered in the menu and kept in the Android Keystore), the app uses Claude when online, with the model set in the settings (Haiku 5.5 by default, any model ID can be entered), and falls back to ML Kit.
@@ -48,9 +50,11 @@ It is signed with the debug key: fine for your own phone, not for Google Play. O
 
 - iOS: a Swift version of the native module (needs Xcode) and TinyASR built for iOS. The screen and logic are shared.
 
-## License note
+## License
 
-TinyASR and its models are GPL-3.0. Personal use is fine; if you distribute the app, you must publish its source under the GPL. TinyASR explicitly allows app stores on that condition.
+GPL-3.0-or-later (see `LICENSE`), because TinyASR and its models are. Other components are listed in `THIRD_PARTY_NOTICES.md`.
+
+Building the app for yourself is fine. Before sharing a built APK, note that it combines GPL code with Google ML Kit, which is closed source: TinyASR's app-store permission doesn't cover that, so ask TinyASR's authors or replace ML Kit first.
 
 ## Google Translate credit
 
